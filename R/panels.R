@@ -60,9 +60,8 @@ merger_part7 <- function(cases, p7, window = -2:2, name_key = c("canonical", "si
 #' years, so pre-merger values are not contaminated by post-merger ones.
 #' Filing gaps are not bridged.
 #'
-#' Uses `panel990::panel_smooth(align = "right")` when the installed
-#' panel990 supports it, and an equivalent internal implementation
-#' otherwise.
+#' A thin wrapper around `panel990::panel_smooth(align = "right",
+#' weights = "equal")` that returns a `data.table`.
 #'
 #' @param x A panel with `id` and `time` columns.
 #' @param vars Numeric columns to smooth.
@@ -81,21 +80,10 @@ merger_part7 <- function(cases, p7, window = -2:2, name_key = c("canonical", "si
 #' # 2021 averages 2019 and 2021 only (2020 is missing)
 #' smooth_trailing( x, "REVENUE" )
 smooth_trailing <- function(x, vars, k = 3L, id = "EIN2", time = "TAX_YEAR") {
-  al <- formals(panel990::panel_smooth)$align
-  if (!is.null(al) && "right" %in% eval(al)) {
-    out <- panel990::panel_smooth(as.data.frame(x), vars = vars, window = k, align = "right",
-                                  time = time, id = id, verbose = FALSE)
-    return(as.data.table(out))
-  }
-  dt <- data.table::copy(as.data.table(x))
-  dt[, ROW_ID_ := .I]
-  for (v in vars) {
-    s <- dt[, list(id = get(id), t = as.integer(get(time)), val = as.numeric(get(v)))]
-    lagged <- rbindlist(lapply(seq_len(k) - 1L, function(j) s[, list(id, t = t + j, val)]))
-    agg <- lagged[!is.na(val), list(sm = mean(val)), by = list(id, t)]
-    data.table::set(dt, j = v, value = agg[s, on = c("id", "t")]$sm)
-  }
-  dt[, ROW_ID_ := NULL][]
+  out <- panel990::panel_smooth(as.data.frame(x), vars = vars, window = k,
+                                weights = "equal", align = "right",
+                                time = time, id = id, verbose = FALSE)
+  as.data.table(out)
 }
 
 #' Fiscal-health panel around each merger
@@ -208,4 +196,4 @@ merger_fiscal_panel <- function(cases, oy, pre = 5L, post = 5L, ratios = TRUE, f
   getExportedValue("fiscal", name)
 }
 
-utils::globalVariables(c("TIME_FROM_MERGER", "PERSON_NAME", "PERSON_KEY", "N_ROLES", "IN_BOTH", "ROW_ID_", "sm", "val", "t"))
+utils::globalVariables(c("TIME_FROM_MERGER", "PERSON_NAME", "PERSON_KEY", "N_ROLES", "IN_BOTH", "ROW_ID_", "t"))

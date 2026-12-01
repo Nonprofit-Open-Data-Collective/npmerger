@@ -103,6 +103,29 @@ test_that("smooth_trailing never uses future years and respects gaps", {
   x <- data.table(EIN2 = c("A", "A", "A", "A"), TAX_YEAR = c(2018L, 2019L, 2021L, 2022L), V = c(10, 20, 60, 100))
   s <- smooth_trailing(x, "V", k = 3L)
   expect_equal(s$V, c(10, 15, 40, 80))   # 2021: mean(2019, 2021); 2022: mean(2021, 2022)
+  expect_s3_class(s, "data.table")
+})
+
+test_that("smooth_trailing matches the former internal implementation", {
+  # the data.table version smooth_trailing() used before panel990 had align = "right"
+  legacy <- function(x, vars, k) {
+    dt <- data.table::copy(as.data.table(x))
+    for (v in vars) {
+      s <- dt[, list(id = EIN2, t = as.integer(TAX_YEAR), val = as.numeric(get(v)))]
+      lagged <- rbindlist(lapply(seq_len(k) - 1L, function(j) s[, list(id, t = t + j, val)]))
+      agg <- lagged[!is.na(val), list(sm = mean(val)), by = list(id, t)]
+      data.table::set(dt, j = v, value = agg[s, on = c("id", "t")]$sm)
+    }
+    dt[]
+  }
+  set.seed(7)
+  x <- data.table(EIN2 = rep(sprintf("E%02d", 1:40), each = 6))
+  x[, TAX_YEAR := sort(sample(2010:2024, 6)), by = EIN2]
+  x[, `:=`(V = rnorm(.N, 100, 30), W = rpois(.N, 5))]
+  x[sample(.N, 30), V := NA]
+  x <- x[sample(.N)]   # scrambled row order
+  for (k in 1:4)
+    expect_equal(smooth_trailing(x, c("V", "W"), k = k), legacy(x, c("V", "W"), k), ignore_attr = TRUE)
 })
 
 test_that("merger_fiscal_panel stacks donor and recipient years", {

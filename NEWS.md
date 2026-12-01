@@ -1,5 +1,9 @@
 # npmerger 0.0.0.9000
 
+* `smooth_trailing()` is now a thin wrapper around
+  `panel990::panel_smooth(align = "right")`, which counts calendar years and
+  never uses future values. The internal fallback is gone, and panel990
+  (>= 0.0.0.9001) is now required. Results are unchanged.
 * Part VII names are now matched on the **canonical first name** plus the
   surname. `name_keys()` parses each name with peopleparser, which strips
   titles and credentials and orders the name parts, and resolves nicknames
