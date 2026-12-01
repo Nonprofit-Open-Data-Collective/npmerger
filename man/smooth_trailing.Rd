@@ -26,9 +26,7 @@ years, so pre-merger values are not contaminated by post-merger ones.
 Filing gaps are not bridged.
 }
 \details{
-Uses \code{panel990::panel_smooth(align = "right")} when the installed
-panel990 supports it, and an equivalent internal implementation
-otherwise.
+A thin wrapper around \code{panel990::panel_smooth(align = "right", weights = "equal")} that returns a \code{data.table}.
 }
 \examples{
 x <-

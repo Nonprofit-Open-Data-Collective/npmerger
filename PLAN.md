@@ -201,7 +201,7 @@ But no fitted model ships with it. The only bundled data are `dat10k` (10,000 or
 - `compute_all_panel()` gives the raw ratios for every org-year. Its `_w` / `_z` / `_p` columns are **re-estimated within each year**: percentile and z-score are relative to that year's cross-section. They are good for ranking but not for tracking absolute change over time.
 - `fiscal_health_score()` with a fixed fit applies the stored centers, scales and coefficients without re-estimating. **This is the comparable-over-time index.** I tested it on 769 merger orgs (3,142 org-years, 2018–23) scored against the 2023 calibration, and it produced an index for every year.
 
-**Smoothing.** `panel990::panel_smooth()` is **centered only** (odd window, positions `t-1, t, t+1`). It also counts rows rather than calendar years, so filing gaps get bridged. There is no trailing option, in the installed version or on GitHub main.
+**Smoothing.** When this was tested, `panel990::panel_smooth()` was **centered only** (odd window, positions `t-1, t, t+1`). It also counts rows rather than calendar years, so filing gaps get bridged. panel990 0.0.0.9001 (panel990#12) added `align = "right"`, a trailing calendar-year window.
 For merger panels this leaks post-merger information into pre-merger years. I compared on recipients (k = 3), measuring partial correlation of the t-1 index with the year-t index, controlling for t-2:
 
 | | raw | trailing (t-2..t) | centered (t-1..t+1) |
@@ -213,7 +213,7 @@ For merger panels this leaks post-merger information into pre-merger years. I co
 - A trailing window cuts noise as much as centered does (−63% volatility), with no look-ahead.
 - Trailing does **lag** real changes: the post-merger rise is spread over k years (trailing .26 → .29 → .31 for t = 0..2).
 - Plan:
-  1. Add `align = c("left", "center", "right")` to `panel990::panel_smooth()` (default `"center"`). `"right"` is the trailing window, counted by calendar year. This was requested in panel990. npmerger's `smooth_trailing()` calls it when the installed panel990 supports `"right"`, and otherwise uses an equivalent internal version.
+  1. ✅ Add `align = c("left", "center", "right")` to `panel990::panel_smooth()` (default `"center"`). `"right"` is the trailing window, counted by calendar year. Done in panel990 0.0.0.9001. npmerger's `smooth_trailing()` is now a thin wrapper around it, and the internal fallback is removed.
   2. In `merger_fiscal_panel()`, offer `smooth = "trailing"` (default `k = 3`).
   3. Use trailing-smoothed values for matching covariates and baselines (t-2), and **raw** values for event-time outcome estimates. Otherwise the lag smears the merger effect.
 

@@ -21,7 +21,7 @@ Encoding: UTF-8
 Depends: R (>= 4.1.0)
 Imports:
     data.table,
-    panel990,
+    panel990 (>= 0.0.0.9001),
     peopleparser (>= 0.2.7)
 Suggests:
     fiscal,
